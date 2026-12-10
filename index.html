@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>조아닥 관리</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#F4F2F8;color:#221E2E;font:14.5px/1.6 "Pretendard Variable",Pretendard,-apple-system,system-ui,sans-serif;letter-spacing:-.2px;word-break:keep-all}
+header{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid #E6E1F0;padding:12px 18px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header b{font-size:17px}nav{display:flex;gap:4px;background:#F4F2F8;border-radius:12px;padding:4px}
+nav button{border:0;background:none;padding:7px 14px;border-radius:9px;font:inherit;font-weight:700;color:#7D778C;cursor:pointer}nav button.on{background:#fff;color:#221E2E;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.key{margin-left:auto;display:flex;gap:6px;align-items:center}.key input{border:1px solid #E6E1F0;border-radius:10px;padding:7px 10px;font:inherit;width:150px}
+main{max-width:1100px;margin:0 auto;padding:18px}
+.card{background:#fff;border:1px solid #EEEBF3;border-radius:16px;padding:14px 16px;margin-bottom:12px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.small{font-size:12.5px;color:#8C869C}
+.pl{display:inline-flex;font-size:12px;font-weight:700;border-radius:999px;padding:3px 10px;color:var(--c,#6F6981);background:color-mix(in srgb,var(--c,#6F6981) 13%,#fff);white-space:nowrap}
+.rx{background:#F7F5FA;border-radius:12px;padding:10px 12px;margin-top:8px;font-size:13.5px;white-space:pre-wrap}
+button.b{border:1px solid #E6E1F0;background:#fff;border-radius:999px;padding:5px 12px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;color:#221E2E}button.b.red{color:#D2546E;border-color:#F2C9D2}button.b.dark{background:#221E2E;color:#fff;border-color:#221E2E}
+textarea{width:100%;border:1px solid #E6E1F0;border-radius:10px;padding:8px 10px;font:inherit;font-size:13.5px;margin-top:8px}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:6px 8px;border-top:1px solid #F0EDF5;text-align:left;vertical-align:top}th{color:#8C869C;font-size:12px;border-top:0}
+.who{font-weight:800;margin-top:10px}.line{display:flex;gap:8px;align-items:flex-start;padding:3px 0}.line span{flex:1}
+.bars{display:flex;align-items:flex-end;gap:2px;height:60px;margin-top:6px}.bars i{flex:1;background:#EBCBD1;border-radius:2px 2px 0 0;min-height:2px}
+input.q{border:1px solid #E6E1F0;border-radius:10px;padding:7px 10px;font:inherit;width:220px}
+.lock{position:fixed;inset:0;background:#F4F2F8;z-index:20;display:flex;align-items:center;justify-content:center}.lock .card{width:min(320px,90vw);text-align:center}.lock input{width:100%;border:1px solid #E6E1F0;border-radius:12px;padding:12px;font:inherit;font-size:16px;margin:12px 0;text-align:center;letter-spacing:4px}
+@media(max-width:640px){header{padding:10px 12px}nav{overflow-x:auto;max-width:100%}nav button{padding:7px 10px;white-space:nowrap}main{padding:12px}td,th{padding:5px 4px}}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#221E2E;color:#fff;padding:9px 16px;border-radius:999px;font-size:13px;display:none}
+</style></head><body>
+<header><b>🩺 조아닥 관리</b><nav id="tabs"></nav><div class="key"><button class="b" id="reload">새로고침</button><button class="b" id="logout">잠그기</button></div></header>
+<div class="lock" id="lock"><div class="card"><b>🩺 조아닥 관리</b><p class="small">관리자 비번을 넣어야 들어가요</p><input id="pw" type="password" inputmode="numeric" autocomplete="off"><button class="b dark" id="enter" style="width:100%;padding:10px">들어가기</button><p class="small" id="lockmsg"></p></div></div><main id="main"></main><div class="toast" id="toast"></div>
+<script>
+// 읽기 = 구글 시트(링크 보기) 바로 · 고치기·지우기 = 게시판 서버(관리자 비번은 이 브라우저에만 저장)
+const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI', BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec';
+const TABS = [['pqa', '프롬 확인'], ['rx', '처방 모음'], ['prof', '캐릭터성'], ['stat', '버릇 통계'], ['hour', '시간대'], ['room', '방 비교']];
+let tab = 'pqa', D = {}, q = '', edit = '';
+const $ = s => document.querySelector(s), esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const admin = () => localStorage.getItem('jdadmin') || '';
+const toast = t => { const e = $('#toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => e.style.display = 'none', 2500); };
+async function gq(sheet, tq = 'select *') { const r = await fetch(`https://docs.google.com/spreadsheets/d/${SHEET}/gviz/tq?tqx=out:json&headers=1&sheet=${sheet}&tq=${encodeURIComponent(tq)}`), t = await r.text(), j = JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1)); return (j.table?.rows || []).map(r => r.c.map(c => c?.v ?? '')); }
+const post = o => fetch(BOARD, { method: 'POST', body: JSON.stringify({ ...o, admin: admin() }) }).then(r => r.json()).catch(() => null);
+async function load() {
+  $('#main').innerHTML = '<p class="small">불러오는 중…</p>';
+  const [rx, prof, pm, st, hr, rm] = await Promise.all([gq('rx', 'select A,B,C,D,E,F,G,H,I,J order by B desc'), gq('prof', 'select A,B,C,D,E order by C desc'), gq('pmerge', 'select A,B,C,D').catch(() => []), gq('stats', 'select A,B,C'), gq('hours', 'select A,B,C,D'), gq('rooms', 'select A,B,C,D,E,F,G,H')].map(p => p.catch(() => [])));
+  const pq = await fetch(BOARD + '?a=pqa&admin=' + encodeURIComponent(admin())).then(r => r.json()).catch(() => null);
+  D = { rx, prof, pm, st, hr, rm, pqa: pq?.ok ? pq.rows : [] }; draw();
+}
+const when = ms => { const d = new Date(Number(ms)); return isNaN(d) ? '' : `${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`; };
+const mname = m => String(m).replace(/\.(v3|t3|v4|v5)$/, '').replace('ultrachat_1_0', '울트라챗 1.0').replace('hyperchat_4_0', '하이퍼챗 4.0').replace('hyperchat_2_0', '하이퍼챗 2.0').replace(/^hyperchat$/, '하이퍼챗');
+function draw() {
+  $('#tabs').innerHTML = TABS.map(([k, n]) => `<button class="${tab === k ? 'on' : ''}" data-tab="${k}">${n}</button>`).join('');
+  const m = $('#main'), f = s => !q || String(s).toLowerCase().includes(q.toLowerCase());
+  const search = `<div class="row" style="margin-bottom:12px"><input class="q" id="q" placeholder="찾기(글·인물·작품 해시)" value="${esc(q)}"></div>`;
+  if (tab === 'pqa') m.innerHTML = search + `<p class="small">랙시들이 제작자 프롬에 숨겨 물어본 것과 답 · 최신순 · 비공개 시트(관리자만)</p><div class="card"><table><tr><th>언제</th><th>작품</th><th>인물</th><th>물어본 것</th><th>답</th></tr>${D.pqa.filter(r => f(r[0]) || f(r[1]) || f(r[2]) || f(r[3])).map(r => `<tr><td class="small">${when(r[4])}</td><td class="small">${esc(r[0])}</td><td><b>${esc(r[1])}</b></td><td>${esc(r[2])}</td><td><span class="pl" style="--c:${/^맞/.test(r[3]) ? '#2E9E5B' : /^일부/.test(r[3]) ? '#C2752E' : /^프롬에 없/.test(r[3]) ? '#8C869C' : '#D2546E'}">${esc(r[3])}</span></td></tr>`).join('') || '<tr><td colspan="5" class="small">아직 없어요 · 0.3.139부터 쌓여요</td></tr>'}</table></div>`;
+  if (tab === 'rx') m.innerHTML = search + `<p class="small">처방 모음 글 ${D.rx.length}개 · 최신순</p>` + D.rx.filter(r => f(r[4]) || f(r[2])).map(r => `<div class="card"><div class="row"><b>${esc(mname(r[2]))}</b>${String(r[3]).split(',').filter(Boolean).map(k => `<span class="pl">${esc(k)}</span>`).join('')}<span class="small">${when(r[1])} · id ${esc(r[0])}</span>${r[9] ? '<span class="pl" style="--c:#D2546E">숨김</span>' : ''}<span class="pl" style="--c:${Number(r[7]) >= 3 ? '#2E7D57' : '#8C869C'}">${Number(r[7]) >= 3 ? `${r[5]}% → ${r[6]}% · ${r[7]}턴` : '효과 기록 전'}</span><span class="small">♥ ${r[8] || 0}</span></div>${edit === 'rx' + r[0] ? `<textarea id="ed" rows="8">${esc(r[4])}</textarea><div class="row" style="margin-top:6px"><button class="b dark" data-a="rxsave" data-v="${esc(r[0])}">저장</button><button class="b" data-a="cancel">취소</button></div>` : `<div class="rx">${esc(r[4])}</div><div class="row" style="margin-top:8px"><button class="b" data-a="rxedit" data-v="${esc(r[0])}">고치기</button><button class="b red" data-a="rxdel" data-v="${esc(r[0])}">지우기</button></div>`}</div>`).join('');
+  if (tab === 'prof') { const by = {}; for (const r of D.prof) (by[r[0]] ||= []).push(r); const pm = Object.fromEntries(D.pm.map(r => [r[0], r]));
+    m.innerHTML = search + `<p class="small">작품 ${Object.keys(by).length}개 · 기기(랙시)마다 한 줄 · 줄 지우기·고치기는 그 작품 모든 기기 줄에서 같은 글을 바꿔요</p>` + Object.entries(by).sort((a, b) => b[1].length - a[1].length).filter(([c, rs]) => f(c) || rs.some(r => f(r[4]))).map(([c, rs]) => { const mg = pm[c]; let mw = []; try { mw = JSON.parse(mg?.[3] || '[]'); } catch (_) {}
+      const names = {}; for (const r of rs) { let w = []; try { w = JSON.parse(r[4]); } catch (_) {} for (const [n, ls] of w) (names[n] ||= []).push(...ls.map(l => [l, r[1]])); }
+      return `<div class="card"><div class="row"><b>${esc(c)}</b><span class="pl">랙시 ${rs.length}명</span>${mg ? `<span class="pl" style="--c:#2E7D57">합친 것 · ${when(mg[2])}</span>` : '<span class="pl">아직 안 합침</span>'}</div>
+      ${mw.length ? `<details open><summary class="small" style="margin-top:8px;cursor:pointer">다 같이 보는 합친 캐릭터성</summary>${mw.map(x => `<div class="who">${esc(x.n)} <span class="small">${x.c || ''}명</span></div>${(x.t || []).map(t => `<div class="line"><span>· ${esc(t)}</span></div>`).join('')}`).join('')}</details>` : ''}
+      <details><summary class="small" style="margin-top:8px;cursor:pointer">기기마다 올라온 줄 보기</summary>${Object.entries(names).map(([n, ls]) => `<div class="who">${esc(n)} <span class="small">${new Set(ls.map(x => x[1])).size}명</span></div>${[...new Map(ls.map(x => [x[0], x])).values()].filter(([l]) => f(l) || f(n) || f(c)).map(([l, d]) => edit === 'pf' + c + '|' + n + '|' + l ? `<textarea id="ed" rows="2">${esc(l)}</textarea><div class="row"><button class="b dark" data-a="pfsave" data-c="${esc(c)}" data-n="${esc(n)}" data-v="${esc(l)}">저장</button><button class="b" data-a="cancel">취소</button></div>` : `<div class="line"><span>· ${esc(l)} <span class="small">${esc(d)}</span></span><button class="b" data-a="pfedit" data-c="${esc(c)}" data-n="${esc(n)}" data-v="${esc(l)}">고치기</button><button class="b red" data-a="pfdel" data-c="${esc(c)}" data-n="${esc(n)}" data-v="${esc(l)}">×</button></div>`).join('')}`).join('')}</details></div>`; }).join(''); }
+  if (tab === 'stat') { const by = {}; for (const [m0, k, c] of D.st) { if (!/\.v3$/.test(m0)) continue; const o = by[m0] ||= { n: 0, k: {} }; if (k === '_n') o.n += Number(c); else o.k[k] = (o.k[k] || 0) + Number(c); }
+    m.innerHTML = `<p class="small">모델별 버릇 수(서버에 쌓인 전체) · 답 수 대비 %</p>` + Object.entries(by).sort((a, b) => b[1].n - a[1].n).map(([m0, o]) => `<div class="card"><div class="row"><b>${esc(mname(m0))}</b><span class="small">답 ${o.n}개</span></div><table><tr><th>버릇</th><th>수</th><th>%</th></tr>${Object.entries(o.k).sort((a, b) => b[1] - a[1]).map(([k, c]) => `<tr><td>${esc(k)}</td><td>${c}</td><td>${o.n ? Math.round(1000 * c / o.n) / 10 : 0}%</td></tr>`).join('')}</table></div>`).join(''); }
+  if (tab === 'hour') { const by = {}; for (const [m0, dh, k, c] of D.hr) { if (!/\.v3$/.test(m0)) continue; const day = Math.floor(Number(dh) / 100), h = Number(dh) % 100, o = ((by[m0] ||= {})[day] ||= Array.from({ length: 24 }, () => ({ n: 0, k: {} })))[h]; if (k === '_n') o.n += Number(c); else if (k !== '_b') o.k[k] = (o.k[k] || 0) + Number(c); }
+    const J = ['모순', '표독', '호칭', '어미', '외국어', '시점', '급호감', '강압', '양식', '문체', '급전개', '캐붕', '사칭', '이름', '외형', '서사', '끊김', '검열'];
+    m.innerHTML = `<p class="small">시간대별 찐빠(굳은 버릇 뺌) · 막대 = 그날 가장 많은 시간 기준 · 한국 시간</p>` + Object.entries(by).map(([m0, days]) => `<div class="card"><b>${esc(mname(m0))}</b>${Object.entries(days).sort((a, b) => b[0] - a[0]).slice(0, 7).map(([day, hs]) => { const r = hs.map(o => o.n >= 5 ? Object.entries(o.k).filter(([k]) => J.includes(k)).reduce((a, [, c]) => a + c, 0) / o.n : 0), top = Math.max(0.01, ...r), tot = hs.reduce((a, o) => a + o.n, 0);
+      return `<div style="margin-top:10px"><span class="small">${String(day).slice(4, 6)}/${String(day).slice(6)} · 답 ${tot}개</span><div class="bars">${r.map((x, i) => `<i title="${i}시 ${Math.round(x * 100)}% · 답 ${hs[i].n}" style="height:${Math.max(2, Math.round(100 * x / top))}%"></i>`).join('')}</div></div>`; }).join('')}</div>`).join(''); }
+  if (tab === 'room') { const v5 = D.rm.filter(r => /\.v5$/.test(r[1])), old = D.rm.length - v5.length;
+    m.innerHTML = `<p class="small">롤플 질(0.3.73부터) · 작품·모델마다 합 · 옛 서술 숫자 줄 ${old}개는 안 씀</p><div class="card"><table><tr><th>작품</th><th>모델</th><th>방</th><th>찐빠</th><th>지문 다양성</th><th>유저 대신 씀</th><th>되풀이</th></tr>${v5.sort((a, b) => b[2] - a[2]).map(r => `<tr><td>${esc(r[0])}</td><td>${esc(mname(r[1]))}</td><td>${r[2]}</td>${[4, 5, 6, 7].map(i => `<td>${Math.round(Number(r[i]) / Math.max(1, r[2]))}%</td>`).join('')}</tr>`).join('') || '<tr><td colspan="7" class="small">아직 없어요</td></tr>'}</table></div>`; }
+}
+document.addEventListener('click', async e => {
+  const t = e.target.closest('[data-tab],[data-a]'); if (!t) return;
+  if (t.dataset.tab) { tab = t.dataset.tab; edit = ''; return draw(); }
+  const a = t.dataset.a, v = t.dataset.v, need = () => { if (!admin()) { toast('관리자 비번을 먼저 저장해 주세요'); return false; } return true; };
+  if (a === 'cancel') { edit = ''; return draw(); }
+  if (a === 'rxedit') { edit = 'rx' + v; return draw(); }
+  if (a === 'pfedit') { edit = 'pf' + t.dataset.c + '|' + t.dataset.n + '|' + v; return draw(); }
+  if (a === 'rxsave' && need()) { const x = $('#ed').value.trim(); const j = await post({ t: 'redit', m: 'prof', id: v, x }); toast(j?.ok ? '고쳤어요' : j?.err === 'key' ? '비번이 안 맞아요' : '못 고쳤어요'); if (j?.ok) { const r = D.rx.find(r => r[0] === v); if (r) r[4] = x; edit = ''; draw(); } }
+  if (a === 'rxdel' && need()) { if (!confirm('이 처방 모음 글을 지울까요? 되돌릴 수 없어요')) return; const j = await fetch(`${BOARD}?a=del&id=${encodeURIComponent(v)}&admin=${encodeURIComponent(admin())}`).then(r => r.json()).catch(() => null); toast(j?.ok ? '지웠어요' : j?.err === 'key' ? '비번이 안 맞아요' : '못 지웠어요'); if (j?.ok) { D.rx = D.rx.filter(r => r[0] !== v); draw(); } }
+  if ((a === 'pfsave' || a === 'pfdel') && need()) { const y = a === 'pfsave' ? $('#ed').value.replace(/\s+/g, ' ').trim() : ''; if (a === 'pfsave' && y.length < 4) return toast('너무 짧아요'); if (a === 'pfdel' && !confirm('이 줄을 그 작품 모든 기기에서 지울까요?')) return;
+    const j = await post({ t: 'pfix', m: 'prof', c: t.dataset.c, n: t.dataset.n, x: v.replace(/…$/, ''), ...(y ? { y } : {}) }); toast(j?.ok ? `${a === 'pfsave' ? '고쳤어요' : '지웠어요'} · ${j.n}줄` : j?.err === 'key' ? '비번이 안 맞아요' : '못 했어요'); if (j?.ok) { edit = ''; load(); } }
+});
+document.addEventListener('input', e => { if (e.target.id === 'q') { q = e.target.value; const p = e.target.selectionStart; draw(); const n = $('#q'); n.focus(); n.setSelectionRange(p, p); } });
+async function unlock(pw) { const j = await fetch(BOARD + '?a=pqa&admin=' + encodeURIComponent(pw)).then(r => r.json()).catch(() => null); if (!j?.ok) return false; localStorage.setItem('jdadmin', pw); $('#lock').style.display = 'none'; load(); return true; } // 서버가 비번을 확인해야 들어감(비번은 이 페이지에 안 적음)
+$('#enter').onclick = async () => { $('#lockmsg').textContent = '확인 중…'; $('#lockmsg').textContent = (await unlock($('#pw').value.trim())) ? '' : '비번이 안 맞아요'; };
+$('#pw').onkeydown = e => { if (e.key === 'Enter') $('#enter').click(); };
+$('#logout').onclick = () => { localStorage.removeItem('jdadmin'); location.reload(); };
+$('#reload').onclick = load;
+if (admin()) unlock(admin()).then(ok => { if (!ok) localStorage.removeItem('jdadmin'); });
+</script></body></html>
