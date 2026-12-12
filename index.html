@@ -167,7 +167,9 @@ async function snapSave(html, title, name, foot) {
   document.body.appendChild(wrap); fixCol(wrap);
   try { const c = await html2canvas(wrap, { scale: 2.5, backgroundColor: '#F5F4F8' }), url = c.toDataURL('image/png');
     if (!/iPhone|iPad|Android/i.test(navigator.userAgent)) { const a = document.createElement('a'); a.href = url; a.download = name + '.png'; a.click(); }
-    else { const w = document.createElement('div'); w.style.cssText = 'position:fixed;inset:0;z-index:99;background:rgba(0,0,0,.7);overflow:auto;padding:16px;text-align:center'; w.innerHTML = '<p style="color:#fff;font-weight:700;margin:4px 0 10px">그림을 길게 눌러 저장해요 · 바깥을 누르면 닫혀요</p><img style="width:100%;max-width:480px">'; w.querySelector('img').src = url; w.onclick = e => { if (e.target === w) w.remove(); }; document.body.appendChild(w); } }
+    else { const file = new File([await (await fetch(url)).blob()], name + '.png', { type: 'image/png' }), canShare = !!navigator.canShare?.({ files: [file] }); // 폰: 공유하기 단추(누를 때 공유 창 · 사진에 저장) · 안 되면 길게 눌러 저장
+      const w = document.createElement('div'); w.style.cssText = 'position:fixed;inset:0;z-index:99;background:rgba(0,0,0,.75);overflow:auto;padding:16px;text-align:center'; w.innerHTML = (canShare ? '<button style="all:unset;display:block;margin:4px auto 12px;background:#fff;color:#1F1E24;font-weight:800;font-size:16px;border-radius:999px;padding:12px 26px">공유하기 · 사진에 저장</button>' : '') + '<p style="color:#fff;font-weight:700;margin:4px 0 10px">' + (canShare ? '안 되면 ' : '') + '그림을 길게 눌러 저장해요 · 바깥을 누르면 닫혀요</p><img style="width:100%;max-width:480px">'; w.querySelector('img').src = url; w.onclick = e => { if (e.target === w) w.remove(); };
+      w.querySelector('button')?.addEventListener('click', () => navigator.share({ files: [file] }).catch(() => {})); document.body.appendChild(w); } }
   catch (_) { alert('그림을 못 만들었어요 · 잠시 뒤 다시 눌러 주세요'); } finally { wrap.remove(); }
 }
 const jjRate = o => o?.v3?.n ? stJJ.filter(k => o.v3.k[k]).reduce((a, k) => a + o.v3.k[k], 0) / o.v3.n : -1, byJJ = by => Object.fromEntries(Object.entries(by).filter(([, o]) => o.v3?.n).sort((a, b) => b[1].v3.n - a[1].v3.n)); // 화면과 같은 순서(답 많은 순) · 모델 안 뺌
