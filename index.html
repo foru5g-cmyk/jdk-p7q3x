@@ -102,8 +102,8 @@ function draw() {
 }
 let stHtml = () => '', stBy = {}, stJJ = [];
 function hrBy(h) { // 시간대 자료로 최근 h시간 버릇(한국 시간) · 버릇 통계와 같은 모양 { 모델: { v3: { n, k } } }
-  const ms = dh => Date.UTC(Math.floor(dh / 1e6), Math.floor(dh / 1e4) % 100 - 1, Math.floor(dh / 100) % 100, dh % 100), rows = D.hr.filter(r => /\.v3$/.test(r[0])), end = Math.max(0, ...rows.map(r => ms(Number(r[1])))), by = {};
-  for (const [m0, dh, k, c] of rows) { if (end - ms(Number(dh)) >= h * 3600e3) continue; const o = ((by[String(m0).slice(0, -3)] ||= {}).v3 ||= { n: 0, k: {} }); if (k === '_n') o.n += Number(c) || 0; else if (!String(k).startsWith('_')) o.k[k] = (o.k[k] || 0) + (Number(c) || 0); }
+  const ms = dh => Date.UTC(Math.floor(dh / 1e6), Math.floor(dh / 1e4) % 100 - 1, Math.floor(dh / 100) % 100, dh % 100), rows = D.hr.filter(r => /\.(v3|t3|e3)$/.test(r[0])), end = Math.max(0, ...rows.map(r => ms(Number(r[1])))), by = {};
+  for (const [m0, dh, k, c] of rows) { if (end - ms(Number(dh)) >= h * 3600e3) continue; const o = ((by[String(m0).slice(0, -3)] ||= {})[String(m0).slice(-2)] ||= { n: 0, k: {} }); if (k === '_n') o.n += Number(c) || 0; else if (!String(k).startsWith('_')) o.k[k] = (o.k[k] || 0) + (Number(c) || 0); }
   const t = x => { const d = new Date(x); return (d.getUTCMonth() + 1) + '월 ' + d.getUTCDate() + '일 ' + d.getUTCHours() + '시'; };
   return { by, range: t(end - (h - 1) * 3600e3) + ' ~ ' + t(end + 3600e3) };
 }
