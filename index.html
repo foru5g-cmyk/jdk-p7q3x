@@ -109,51 +109,63 @@ function hrBy(h) { // 시간대 자료로 최근 h시간 버릇(한국 시간) �
 }
 const fixCol = root => { const cv = v => String(v).replace(/color\(srgb ([\d.e-]+) ([\d.e-]+) ([\d.e-]+)(?: \/ ([\d.]+))?\)/g, (a, r, g, b, al) => 'rgba(' + Math.round(r * 255) + ',' + Math.round(g * 255) + ',' + Math.round(b * 255) + ',' + (al ?? 1) + ')'); // 그림 만드는 도구가 color-mix를 못 읽어서 계산된 색으로 바꿔 둠
   for (const el of [root, ...root.querySelectorAll('*')]) { const cs = getComputedStyle(el); for (const p of ['color', 'background-color', 'border-top-color', 'border-bottom-color', 'border-left-color', 'border-right-color']) { const v = cs.getPropertyValue(p); if (/color\(/.test(v)) el.style.setProperty(p, cv(v)); } } };
-const jjTable = (by, per) => { const all = Object.entries(by).filter(([, o]) => o.v3?.n).map(([m, o]) => [mname(m), o.v3.n, stJJ.reduce((a, k) => a + (o.v3.k[k] || 0), 0) / o.v3.n]).sort((a, b) => b[2] - a[2]), rows = [...all.filter(x => x[1] >= 30), ...all.filter(x => x[1] < 30)], top = Math.max(0.01, ...rows.map(x => x[2])); let rk = 0; // 찐빠 높은 순 · 찐빠 비율 = 찐빠 수 / 채팅 수 · 채팅 30개 안 되는 모델은 순위 없이 아래에
-  return rows.length ? secH('찐빠 순위', per + ' · 찐빠 비율 높은 순 · 채팅 ' + rows.reduce((a, x) => a + x[1], 0).toLocaleString() + '개') + '<div class="card tb"><table><tr><th>순위</th><th>모델</th><th>채팅 수</th><th>찐빠 비율</th></tr>' + rows.map(x => '<tr' + (x[1] < 30 ? ' class="lo"' : '') + '><td class="rk">' + (x[1] < 30 ? '-' : ++rk) + '</td><td><span class="mn">' + esc(x[0]) + '</span></td><td>' + x[1].toLocaleString() + '개' + (x[1] < 30 ? ' <small>적어서 순위 밖</small>' : '') + '</td><td><span class="bar"><i style="width:' + Math.max(6, Math.round(260 * x[2] / top)) + 'px"></i></span><em>' + Math.round(x[2] * 1000) / 10 + '%</em></td></tr>').join('') + '</table></div>' : ''; };
+const jjTable = (by, per) => { const all = Object.entries(by).filter(([, o]) => o.v3?.n).map(([m, o]) => [mname(m), o.v3.n, stJJ.reduce((a, k) => a + (o.v3.k[k] || 0), 0) / o.v3.n]).sort((a, b) => b[2] - a[2]), ok = all.filter(x => x[1] >= 30), rows = [...ok, ...all.filter(x => x[1] < 30)], top = Math.max(0.01, ...rows.map(x => x[2])), pc = x => Math.round(x[2] * 1000) / 10 + '%'; let rk = 0;
+  const best = [...ok].filter(x => x[1] >= 100).sort((a, b) => a[2] - b[2])[0], md = ['🥇', '🥈', '🥉'];
+  const tops = ok.length ? '<div class="tops">' + ok.slice(0, 3).map((x, i) => '<div class="tc"><div class="tl">' + md[i] + ' 찐빠 ' + (i + 1) + '위</div><span class="mn">' + esc(x[0]) + '</span><div class="tv">' + pc(x) + '</div><div class="ts">채팅 ' + x[1].toLocaleString() + '개 중</div></div>').join('') + (best ? '<div class="tc good"><div class="tl">✨ 가장 괜찮은 모델</div><span class="mn">' + esc(best[0]) + '</span><div class="tv">' + pc(best) + '</div><div class="ts">채팅 ' + best[1].toLocaleString() + '개 중 · 100개 넘는 모델에서</div></div>' : '') + '</div>' : '';
+  return rows.length ? tops + secH('📈 찐빠 순위', per + ' · 찐빠 비율(찐빠 수 ÷ 채팅 수) 높은 순 · 채팅 ' + rows.reduce((a, x) => a + x[1], 0).toLocaleString() + '개') + '<div class="card tb"><table><tr><th>순위</th><th>모델</th><th>채팅 수</th><th>찐빠 비율</th></tr>' + rows.map(x => '<tr' + (x[1] < 30 ? ' class="lo"' : '') + '><td class="rk">' + (x[1] < 30 ? '-' : ++rk) + '</td><td><span class="mn">' + esc(x[0]) + '</span></td><td>' + x[1].toLocaleString() + '개' + (x[1] < 30 ? ' <small>적어서 순위 밖</small>' : '') + '</td><td><span class="bar"><i style="width:' + Math.max(6, Math.round(260 * x[2] / top)) + 'px"></i></span><em>' + pc(x) + '</em></td></tr>').join('') + '</table></div>' : ''; };
 const secH = (t, s) => '<div class="sech"><span>' + t + '</span><small>' + (s || '') + '</small></div>';
 async function snapSave(html, title, name, foot) {
   if (!window.html2canvas) await new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js'; sc.integrity = 'sha384-ZZ1pncU3bQe8y31yfZdMFdSpttDoPmOZg2wguVK9almUodir1PghgT0eY7Mrty8H'; sc.crossOrigin = 'anonymous'; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); });
-  const PAL = { '#D2546E': ['#26242C', '#EDEDF0'], '#C2752E': ['#26242C', '#F3F3F5'], '#5B47A8': ['#55535E', '#F6F6F8'], '#85838C': ['#77757F', '#F6F6F8'] };
-  html = html.replace(/--c:(#[0-9A-F]{6})/gi, (x, c) => PAL[c.toUpperCase()] ? '--c:' + PAL[c.toUpperCase()][0] + ';--bg:' + PAL[c.toUpperCase()][1] : x).replace(/(<span class="pl"[^>]*>)([^<]*?) ([\d.]+%|[\d,]+번|[\d,]+개)(<\/span>)/g, '$1$2 <b>$3</b>$4');
+  const PAL = { '#D2546E': ['#C73E63', '#FDE7ED'], '#C2752E': ['#B8651C', '#FCEEDD'], '#5B47A8': ['#5B47A8', '#ECE8FA'], '#8C869C': ['#5F5A6E', '#EFEEF3'] };
+  html = html.replace(/--c:(#[0-9A-F]{6})/gi, (x, c) => PAL[c.toUpperCase()] ? '--c:' + PAL[c.toUpperCase()][0] + ';--bg:' + PAL[c.toUpperCase()][1] : x).replace(/(<span class="pl"[^>]*>)([^<]*?) ([\d.]+%|[\d,]+번|[\d,]+개)(<\/span>)/g, '$1$2 <b>$3</b>$4').replace(/<div class="srow"><b>(찐빠|굳은 버릇|성향|저급한 낱말|생성 실패)<\/b>/g, (x, k) => '<div class="srow"><b class="k' + ['찐빠', '굳은 버릇', '성향', '저급한 낱말', '생성 실패'].indexOf(k) + '">' + { 찐빠: '🚨', '굳은 버릇': '🔁', 성향: '🎭', '저급한 낱말': '💬', '생성 실패': '⚠️' }[k] + ' ' + k + '</b>');
   const i0 = html.indexOf('<!--cards-->'), headPart = i0 < 0 ? html : html.slice(0, i0), cards = i0 < 0 ? [] : html.slice(i0 + 12).split(/(?=<div class="card"><div class="row">)/).filter(Boolean), cols = [[], []], len = [0, 0];
   for (const c of cards) { const k = len[0] <= len[1] ? 0 : 1; cols[k].push(c); len[k] += 260 + c.length; } // 두 줄로 나눠 길이를 반으로
   const [t0, ...tr] = title.split(' · ');
   const wrap = document.createElement('div'); wrap.className = 'snapw'; wrap.style.cssText = 'position:fixed;left:-10000px;top:0;width:1240px;padding:44px 40px 36px';
   wrap.innerHTML = `<style>
-.snapw{background:#F2F2F4!important;font-family:Pretendard,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;color:#1F1E24}
-.snapw .hero{background:#fff;border-radius:28px;padding:28px 34px;display:flex;align-items:center;gap:20px;border:1px solid #E4E4E8}
-.snapw .hero .lg{font-size:12.5px;font-weight:800;letter-spacing:2px;color:#fff;background:#1F1E24;border-radius:999px;padding:6px 14px}
-.snapw .hero h1{font-size:32px;font-weight:800;margin:12px 0 0;color:#1F1E24;letter-spacing:-.5px}
-.snapw .hero .tags{margin-left:auto;display:flex;flex-direction:column;gap:8px;align-items:flex-end}
-.snapw .hero .tags span{font-size:15.5px;font-weight:700;border-radius:999px;padding:7px 16px;background:#EDEDF0;color:#3C3A44;white-space:nowrap}
-.snapw .sech{display:flex;align-items:baseline;gap:12px;margin:32px 6px 14px}
-.snapw .sech span{font-size:22px;font-weight:800;color:#1F1E24}
+.snapw{background:#F5F4F8!important;font-family:Pretendard,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;color:#1F1E24}
+.snapw .hero{background:#fff;border-radius:32px;padding:38px 34px 34px;text-align:center;border:1px solid #E7E5EE}
+.snapw .hero .em{font-size:52px;line-height:1}
+.snapw .hero h1{font-size:44px;font-weight:800;margin:12px 0 6px;color:#1F1E24;letter-spacing:-1px}
+.snapw .hero .lg{font-size:13px;font-weight:800;letter-spacing:3px;color:#9A94A8}
+.snapw .hero .tags{margin-top:18px;display:flex;gap:10px;justify-content:center}
+.snapw .hero .tags span{font-size:17px;font-weight:800;border-radius:999px;padding:9px 20px;background:#1F1E24;color:#fff;white-space:nowrap}
+.snapw .hero .tags span+span{background:#ECE8FA;color:#5B47A8}
+.snapw .tops{display:flex;gap:16px;margin-top:20px}
+.snapw .tc{flex:1;background:#fff;border:1px solid #F3D3DC;border-radius:26px;padding:22px 20px;text-align:center}
+.snapw .tc.good{border-color:#CFE8DA;background:#F4FBF7}
+.snapw .tl{font-size:16px;font-weight:800;color:#C73E63;margin-bottom:12px}.snapw .tc.good .tl{color:#2E7D57}
+.snapw .tv{font-size:40px;font-weight:800;color:#C73E63;margin-top:12px;letter-spacing:-1px}.snapw .tc.good .tv{color:#2E7D57}
+.snapw .ts{font-size:13.5px;font-weight:600;color:#85838C;margin-top:2px}
+.snapw .sech{display:flex;align-items:baseline;gap:12px;margin:36px 6px 14px}
+.snapw .sech span{font-size:25px;font-weight:800;color:#1F1E24}
 .snapw .sech small{font-size:15px;font-weight:600;color:#85838C}
-.snapw .card{background:#fff;border:1px solid #E4E4E8;border-radius:24px;padding:22px 26px;margin:0 0 18px;box-shadow:none}
+.snapw .card{background:#fff;border:1px solid #E7E5EE;border-radius:24px;padding:22px 26px;margin:0 0 18px;box-shadow:none}
 .snapw .card.tb{padding:10px 18px}
 .snapw table{width:100%;border-collapse:collapse;font-size:18px}
-.snapw th{background:transparent!important;color:#85838C!important;font-size:14px;font-weight:700;text-align:left;padding:12px 14px;border:0;border-bottom:2px solid #E9E9EC}
-.snapw td{padding:14px;border:0;border-bottom:1px solid #EDEDF0;background:transparent;color:#1F1E24;font-weight:700}
+.snapw th{background:transparent!important;color:#85838C!important;font-size:14px;font-weight:700;text-align:left;padding:12px 14px;border:0;border-bottom:2px solid #EEECF3}
+.snapw td{padding:14px;border:0;border-bottom:1px solid #F1EFF5;background:transparent;color:#1F1E24;font-weight:700}
 .snapw tr:last-child td{border-bottom:0}
-.snapw td.rk{font-size:20px;font-weight:800;width:64px}.snapw tr.lo td{opacity:.55}.snapw td small{font-size:12.5px;font-weight:600;color:#85838C}
-.snapw .mn,.snapw .row>b{display:inline-block;background:#1F1E24;color:#fff!important;border-radius:999px;padding:6px 16px;font-size:17px!important;font-weight:800}
-.snapw td .bar{display:inline-block;width:260px;height:12px;border-radius:6px;background:#EDEDF0;vertical-align:middle;margin-right:14px;font-size:0;line-height:0}
-.snapw td .bar i{display:inline-block;height:12px;border-radius:6px;background:#26242C}
-.snapw td em{font-style:normal;font-weight:800;font-size:19px;color:#1F1E24}
+.snapw td.rk{font-size:21px;font-weight:800;width:64px}.snapw tr.lo td{opacity:.5}.snapw td small{font-size:12.5px;font-weight:600;color:#85838C}
+.snapw .mn,.snapw .row>b{display:inline-block;background:#1F1E24;color:#fff!important;border-radius:999px;padding:7px 17px;font-size:17px!important;font-weight:800}
+.snapw td .bar{display:inline-block;width:260px;height:14px;border-radius:7px;background:#F6E9ED;vertical-align:middle;margin-right:14px;font-size:0;line-height:0}
+.snapw td .bar i{display:inline-block;height:14px;border-radius:7px;background:#E0668C}
+.snapw td em{font-style:normal;font-weight:800;font-size:20px;color:#C73E63}
 .snapw .cols{display:flex;gap:18px;align-items:flex-start}.snapw .cols>div{flex:1;min-width:0}
-.snapw .row{display:flex;align-items:center;gap:8px;padding-bottom:14px;border-bottom:1px solid #E9E9EC}
+.snapw .row{display:flex;align-items:center;gap:8px;padding-bottom:14px;border-bottom:1px solid #EEECF3}
 .snapw .row>b{margin-right:4px}
-.snapw .pl{display:inline-flex;gap:5px;font-size:15px;font-weight:600;padding:5px 12px;border-radius:999px;border:0!important;box-shadow:none!important;color:var(--c,#5E5870)!important;background:var(--bg,#EDEDF0)!important;white-space:nowrap}
+.snapw .pl{display:inline-flex;gap:5px;font-size:15px;font-weight:600;padding:5px 12px;border-radius:999px;border:0!important;box-shadow:none!important;color:var(--c,#5F5A6E)!important;background:var(--bg,#EFEEF3)!important;white-space:nowrap}
 .snapw .pl b{font-size:15px!important;font-weight:800;color:inherit!important;margin:0!important;background:none!important;padding:0!important}
 .snapw .srow{display:flex;gap:12px;padding:13px 0 3px;border:0!important;align-items:flex-start}
-.snapw .srow>b{font-size:14.5px;font-weight:800;color:#1F1E24;min-width:84px;padding-top:5px}
+.snapw .srow+.srow{border-top:1px solid #F1EFF5!important;margin-top:8px}
+.snapw .srow>b{font-size:14.5px;font-weight:800;min-width:104px;padding-top:5px;color:#5F5A6E}
+.snapw .srow>b.k0{color:#C73E63}.snapw .srow>b.k1{color:#B8651C}.snapw .srow>b.k2{color:#5B47A8}
 .snapw .srow>span{display:flex;flex-wrap:wrap;gap:7px}
-.snapw .srow+.srow{border-top:1px solid #F0F0F2!important;margin-top:8px}
-.snapw .foot{margin-top:8px;padding:6px 8px;font-size:14px;font-weight:600;color:#85838C;line-height:1.8}
-</style><div class="hero"><div><span class="lg">JOAHDOC</span><h1>${t0}</h1></div><div class="tags">${tr.map(x => '<span>' + x + '</span>').join('')}</div></div>` + headPart + (cards.length ? '<div class="cols"><div>' + cols[0].join('') + '</div><div>' + cols[1].join('') + '</div></div>' : '') + '<div class="foot">* 랙시들 답에서 숫자 통계만 뽑은 거예요 · 대화 글은 안 모아요 · 스토리 상관없이 모든 방' + (foot || '') + '</div>';
+.snapw .foot{margin-top:10px;background:#fff;border:1px solid #E7E5EE;border-radius:20px;padding:16px 22px;font-size:14.5px;font-weight:600;color:#5F5A6E;line-height:1.9}
+.snapw .foot b{color:#C73E63}
+</style><div class="hero"><div class="em">📊</div><h1>${t0}</h1><div class="lg">JOAHDOC</div><div class="tags">${tr.map(x => '<span>' + x + '</span>').join('')}</div></div>` + headPart + (cards.length ? '<div class="cols"><div>' + cols[0].join('') + '</div><div>' + cols[1].join('') + '</div></div>' : '') + '<div class="foot"><b>※ 참고용으로만 봐 주세요</b> · 모델 탓이 아니라 스토리·프롬·쓰는 방식에 따라 달라져요<br>* 랙시들 답에서 숫자 통계만 뽑은 거예요 · 대화 글은 안 모아요 · 스토리 상관없이 모든 방' + (foot || '') + '</div>';
   document.body.appendChild(wrap); fixCol(wrap);
-  try { const c = await html2canvas(wrap, { scale: 2.5, backgroundColor: '#F2F2F4' }), url = c.toDataURL('image/png');
+  try { const c = await html2canvas(wrap, { scale: 2.5, backgroundColor: '#F5F4F8' }), url = c.toDataURL('image/png');
     if (!/iPhone|iPad|Android/i.test(navigator.userAgent)) { const a = document.createElement('a'); a.href = url; a.download = name + '.png'; a.click(); }
     else { const w = document.createElement('div'); w.style.cssText = 'position:fixed;inset:0;z-index:99;background:rgba(0,0,0,.7);overflow:auto;padding:16px;text-align:center'; w.innerHTML = '<p style="color:#fff;font-weight:700;margin:4px 0 10px">그림을 길게 눌러 저장해요 · 바깥을 누르면 닫혀요</p><img style="width:100%;max-width:480px">'; w.querySelector('img').src = url; w.onclick = e => { if (e.target === w) w.remove(); }; document.body.appendChild(w); } }
   catch (_) { alert('그림을 못 만들었어요 · 잠시 뒤 다시 눌러 주세요'); } finally { wrap.remove(); }
@@ -163,9 +175,9 @@ document.addEventListener('click', async e => {
   const t = e.target.closest('[data-tab],[data-a]'); if (!t) return;
   if (t.dataset.tab) { tab = t.dataset.tab; edit = ''; scrollTo(0, 0); return draw(); }
   if (t.dataset.a === 'stsnap') { const v = t.dataset.v, today = new Date().toLocaleDateString('ko-KR', { dateStyle: 'long' });
-    if (v === 'all') return snapSave(jjTable(stBy, '전체 누적') + secH('모델별 버릇 통계', '% = 그 모델 채팅 수 대비') + '<!--cards-->' + stHtml(byJJ(stBy), true), '모델별 찐빠 통계 · 전체 누적 · ' + today + ' 기준', '모델별통계-전체');
+    if (v === 'all') return snapSave(jjTable(stBy, '전체 누적') + secH('🔎 모델별 버릇 통계', '% = 그 모델 채팅 수 대비') + '<!--cards-->' + stHtml(byJJ(stBy), true), '모델별 찐빠 통계 · 전체 누적 · ' + today + ' 기준', '모델별통계-전체');
     const w = hrBy(+v), lab = { 24: '최근 24시간', 72: '최근 3일', 168: '최근 7일' }[v]; if (!Object.keys(byJJ(w.by)).length) return alert('그 기간엔 기록이 없어요');
-    return snapSave(jjTable(w.by, lab) + secH('모델별 버릇 통계', '% = 그 모델 채팅 수 대비') + '<!--cards-->' + stHtml(byJJ(w.by), true), '모델별 찐빠 통계 · ' + lab + ' · ' + w.range, '모델별통계-' + lab.replace(/\s/g, ''), '<br>* 기간별 기록은 8일 지나면 서버에서 지워져요 · 영구 보관 ❌'); }
+    return snapSave(jjTable(w.by, lab) + secH('🔎 모델별 버릇 통계', '% = 그 모델 채팅 수 대비') + '<!--cards-->' + stHtml(byJJ(w.by), true), '모델별 찐빠 통계 · ' + lab + ' · ' + w.range, '모델별통계-' + lab.replace(/\s/g, ''), '<br>* 기간별 기록은 8일 지나면 서버에서 지워져요 · 영구 보관 ❌'); }
   const a = t.dataset.a, v = t.dataset.v, need = () => { if (!admin()) { toast('관리자 비번을 먼저 저장해 주세요'); return false; } return true; };
   if (a === 'pv') { pv = !!v; return draw(); }
   if (a === 'aipick') { const o = aiKeep(); o[t.dataset.k] = v; if (t.dataset.k === 'prov') delete o.model; localStorage.setItem('jdai', JSON.stringify(o)); aiOpen = true; return draw(); }
